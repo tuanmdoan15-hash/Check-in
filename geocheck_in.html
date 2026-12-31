@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>T&T</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white h-[100dvh] w-full flex flex-col items-center justify-between py-12 px-6 select-none overflow-hidden antialiased">
+
+    <!-- 1. "T&T" centered at the very top -->
+    <header class="w-full text-center pt-2">
+        <h1 class="text-3xl sm:text-4xl font-semibold tracking-[0.25em] text-white">T&amp;T</h1>
+    </header>
+
+    <!-- 2 & 3. Live time directly above the single center circle button -->
+    <main class="flex flex-col items-center justify-center flex-1 w-full gap-10">
+        <div id="live-time" class="text-4xl sm:text-5xl font-light tracking-widest tabular-nums text-slate-200">
+            00:00:00
+        </div>
+
+        <button
+            id="btn-checkin"
+            type="button"
+            disabled
+            aria-label="not at the office"
+            class="w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-slate-600 text-slate-200 font-semibold text-xl tracking-wider shadow-[0_0_40px_rgba(71,85,105,0.35)] transition-all duration-300 flex items-center justify-center text-center px-6 cursor-not-allowed opacity-90 focus:outline-none"
+        >
+            not at the office
+        </button>
+    </main>
+
+    <!-- Invisible spacer to keep the circle visually centered vertically -->
+    <div class="h-10" aria-hidden="true"></div>
+
+    <script>
+        // Configurable target office location (latitude, longitude, radius in meters)
+        const TARGET_LOCATION = {
+            lat: 10.729517,
+            lng: 106.706865,
+            radius: 50 // meters
+        };
+
+        const timeEl = document.getElementById('live-time');
+        const btn = document.getElementById('btn-checkin');
+
+        // Application state
+        let isAtOffice = false;
+        let hasCheckedIn = false;
+
+        /**
+         * Update live clock every second in HH:MM:SS format
+         */
+        function updateClock() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            timeEl.textContent = `${hh}:${mm}:${ss}`;
+        }
+
+        /**
+         * Haversine distance formula (returns meters)
+         */
+        function getDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const toRad = (deg) => deg * (Math.PI / 180);
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
+
+        /**
+         * Apply visual & interactive state to the circle button
+         * state: 'outside' | 'ready' | 'checked-in'
+         */
+        function applyButtonState(state) {
+            const baseClasses = 'w-48 h-48 sm:w-56 sm:h-56 rounded-full font-semibold text-xl tracking-wider transition-all duration-300 flex items-center justify-center text-center px-6 focus:outline-none';
+
+            if (state === 'checked-in') {
+                btn.textContent = 'checked in';
+                btn.setAttribute('aria-label', 'checked in');
+                btn.disabled = true;
+                btn.className = `${baseClasses} bg-emerald-500 text-white shadow-[0_0_55px_rgba(16,185,129,0.55)] cursor-default`;
+            } else if (state === 'ready') {
+                btn.textContent = 'check in';
+                btn.setAttribute('aria-label', 'check in');
+                btn.disabled = false;
+                btn.className = `${baseClasses} bg-orange-500 hover:bg-orange-400 active:scale-95 text-white shadow-[0_0_50px_rgba(249,115,22,0.5)] cursor-pointer`;
+            } else {
+                btn.textContent = 'not at the office';
+                btn.setAttribute('aria-label', 'not at the office');
+                btn.disabled = true;
+                btn.className = `${baseClasses} bg-slate-600 text-slate-200 shadow-[0_0_40px_rgba(71,85,105,0.35)] cursor-not-allowed opacity-90`;
+            }
+        }
+
+        /**
+         * Automatically watch the user's GPS position in real time
+         */
+        function startLocationWatch() {
+            if (!('geolocation' in navigator)) {
+                isAtOffice = false;
+                if (!hasCheckedIn) applyButtonState('outside');
+                return;
+            }
+
+            navigator.geolocation.watchPosition(
+                (pos) => {
+                    // Once checked in, keep the button green permanently
+                    if (hasCheckedIn) return;
+
+                    const dist = getDistanceMeters(
+                        pos.coords.latitude,
+                        pos.coords.longitude,
+                        TARGET_LOCATION.lat,
+                        TARGET_LOCATION.lng
+                    );
+
+                    if (dist <= TARGET_LOCATION.radius) {
+                        isAtOffice = true;
+                        applyButtonState('ready');
+                    } else {
+                        isAtOffice = false;
+                        applyButtonState('outside');
+                    }
+                },
+                () => {
+                    // GPS denied or unavailable -> gray "not at the office"
+                    isAtOffice = false;
+                    if (!hasCheckedIn) {
+                        applyButtonState('outside');
+                    }
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 12000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        /**
+         * Handle circle button click (only active when at the office)
+         */
+        btn.addEventListener('click', () => {
+            if (!isAtOffice || hasCheckedIn) return;
+
+            hasCheckedIn = true;
+            if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
+            applyButtonState('checked-in');
+        });
+
+        // Initialize clock, initial state, and live GPS verification on open
+        updateClock();
+        setInterval(updateClock, 1000);
+        applyButtonState('outside');
+        startLocationWatch();
+    </script>
+</body>
+</html>
