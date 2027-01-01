@@ -27,6 +27,14 @@
             overflow: hidden;
             -webkit-tap-highlight-color: transparent;
         }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            15%, 45%, 75% { transform: translateX(-8px); }
+            30%, 60%, 90% { transform: translateX(8px); }
+        }
+        .shake {
+            animation: shake 1s ease-in-out;
+        }
     </style>
 </head>
 <body class="bg-slate-950 text-white h-[100dvh] w-full flex flex-col items-center justify-between py-12 px-6 select-none overflow-hidden antialiased">
@@ -51,6 +59,14 @@
         >
             not at the office
         </button>
+
+        <input
+            id="input-id"
+            type="text"
+            placeholder="Type your password"
+            aria-label="Password"
+            class="w-64 px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-center text-white text-base placeholder:text-slate-400 placeholder:italic focus:outline-none focus:border-orange-500 transition-colors"
+        />
     </main>
 
     <!-- Invisible spacer to keep the circle visually centered vertically -->
@@ -59,9 +75,9 @@
     <script>
         // Configurable target office location (latitude, longitude, radius in meters)
         const TARGET_LOCATION = {
-            lat: 10.730185,
-            lng: 106.705891,
-            radius: 50 // meters
+            lat: 10.730171,
+            lng: 106.705892,
+            radius: 30 // meters
         };
 
         // IMPORTANT: Replace this with your real deployed Google Apps Script Web App URL (ending in /exec)
@@ -69,6 +85,7 @@
 
         const timeEl = document.getElementById('live-time');
         const btn = document.getElementById('btn-checkin');
+        const idInput = document.getElementById('input-id');
 
         // Application state
         let isAtOffice = false;
@@ -128,9 +145,9 @@
         }
 
         /**
-         * Send check-in current time and GPS details to Google Apps Script Web App
+         * Send check-in password, current time, and GPS details to Google Apps Script Web App
          */
-        async function logCheckInToSheet(lat, lng, distance) {
+        async function logCheckInToSheet(password, lat, lng, distance) {
             if (
                 !GOOGLE_SCRIPT_URL ||
                 GOOGLE_SCRIPT_URL === "PASTE_YOUR_GOOGLE_SCRIPT_WEB_APP_URL_HERE"
@@ -147,6 +164,7 @@
                     mode: "no-cors",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: JSON.stringify({
+                        password: password,
                         timestamp: currentTime,
                         status: "checked in",
                         lat: lat,
@@ -216,12 +234,25 @@
         btn.addEventListener('click', () => {
             if (!isAtOffice || hasCheckedIn) return;
 
+            const passwordValue = idInput.value.trim();
+            if (!passwordValue) {
+                // Shake the input box for 1 second if empty
+                idInput.classList.remove('shake');
+                void idInput.offsetWidth; // Force reflow to restart animation if clicked again
+                idInput.classList.add('shake');
+                setTimeout(() => {
+                    idInput.classList.remove('shake');
+                }, 1000);
+                idInput.focus();
+                return;
+            }
+
             hasCheckedIn = true;
             if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
             applyButtonState('checked-in');
 
             if (latestCoords && typeof latestDistance === 'number') {
-                void logCheckInToSheet(latestCoords.lat, latestCoords.lng, latestDistance);
+                void logCheckInToSheet(passwordValue, latestCoords.lat, latestCoords.lng, latestDistance);
             }
         });
 
