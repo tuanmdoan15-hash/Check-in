@@ -64,7 +64,7 @@
             radius: 30 // meters
         };
 
-        // Replace with your deployed Google Apps Script Web App URL (/exec)
+        // IMPORTANT: Replace this with your real deployed Google Apps Script Web App URL (ending in /exec)
         const GOOGLE_SCRIPT_URL = [https://script.google.com/macros/s/AKfycbzBIig5LJaBE-wjmJvajrIgbrhatgohj72wfC5qQwuIpNjqfnLAJk2c06OPK6mM4YxHAQ/exec];
 
         const timeEl = document.getElementById('live-time');
@@ -128,25 +128,29 @@
         }
 
         /**
-         * Send check-in payload to Google Apps Script Web App if configured
+         * Send check-in current time and GPS details to Google Apps Script Web App
          */
         async function logCheckInToSheet(lat, lng, distance) {
             if (
                 !GOOGLE_SCRIPT_URL ||
-                GOOGLE_SCRIPT_URL === [https://script.google.com/macros/s/AKfycbzBIig5LJaBE-wjmJvajrIgbrhatgohj72wfC5qQwuIpNjqfnLAJk2c06OPK6mM4YxHAQ/exec]
+                GOOGLE_SCRIPT_URL === (https://script.google.com/macros/s/AKfycbzBIig5LJaBE-wjmJvajrIgbrhatgohj72wfC5qQwuIpNjqfnLAJk2c06OPK6mM4YxHAQ/exec)
             ) {
+                console.warn("GOOGLE_SCRIPT_URL is not configured yet.");
                 return;
             }
+
+            const currentTime = new Date().toLocaleString();
 
             try {
                 await fetch(GOOGLE_SCRIPT_URL, {
                     method: "POST",
                     mode: "no-cors",
-                    headers: { "Content-Type": "application/json" },
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: JSON.stringify({
+                        timestamp: currentTime,
                         status: "checked in",
-                        lat,
-                        lng,
+                        lat: lat,
+                        lng: lng,
                         distance: Math.round(distance)
                     })
                 });
