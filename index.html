@@ -59,13 +59,13 @@
     <script>
         // Configurable target office location (latitude, longitude, radius in meters)
         const TARGET_LOCATION = {
-            lat: 10.729517,
-            lng: 106.706865,
-            radius: 50 // meters
+            lat: 10.730175,
+            lng: 106.705894,
+            radius: 30 // meters
         };
 
         // Replace with your deployed Google Apps Script Web App URL (/exec)
-        const GOOGLE_SCRIPT_URL = "PASTE_YOUR_GOOGLE_SCRIPT_WEB_APP_URL_HERE";
+        const GOOGLE_SCRIPT_URL = [https://script.google.com/macros/s/AKfycbzBIig5LJaBE-wjmJvajrIgbrhatgohj72wfC5qQwuIpNjqfnLAJk2c06OPK6mM4YxHAQ/exec];
 
         const timeEl = document.getElementById('live-time');
         const btn = document.getElementById('btn-checkin');
@@ -133,7 +133,7 @@
         async function logCheckInToSheet(lat, lng, distance) {
             if (
                 !GOOGLE_SCRIPT_URL ||
-                GOOGLE_SCRIPT_URL === "PASTE_YOUR_GOOGLE_SCRIPT_WEB_APP_URL_HERE"
+                GOOGLE_SCRIPT_URL === (https://script.google.com/macros/s/AKfycbzBIig5LJaBE-wjmJvajrIgbrhatgohj72wfC5qQwuIpNjqfnLAJk2c06OPK6mM4YxHAQ/exec)
             ) {
                 return;
             }
