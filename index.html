@@ -81,7 +81,7 @@
         };
 
         // IMPORTANT: Replace this with your real deployed Google Apps Script Web App URL (ending in /exec)
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzSwWQthPVC4MRKxfJwYQiAVaR72W9qDpNNKAIxE6JTOkMPbmnRaLaTveeA-3swOc-EiA/exec";
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwF2m4y2d9rEqOsy1AH_D58rCe57qI0Nw-AT_E_ESDf2db26pfN7SObHaRkaQ5H2xQDeA/exec";
 
         const timeEl = document.getElementById('live-time');
         const btn = document.getElementById('btn-checkin');
@@ -145,7 +145,7 @@
         }
 
         /**
-         * Send only check-in password and current time to Google Apps Script Web App
+         * Send only check-in password, current date, and current time to Google Apps Script Web App
          */
         async function logCheckInToSheet(password) {
             if (
@@ -156,7 +156,9 @@
                 return;
             }
 
-            const currentTime = new Date().toLocaleString();
+            const now = new Date();
+            const currentDate = now.toLocaleDateString();
+            const currentTime = now.toLocaleTimeString();
 
             try {
                 await fetch(GOOGLE_SCRIPT_URL, {
@@ -165,6 +167,7 @@
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: JSON.stringify({
                         password: password,
+                        date: currentDate,
                         time: currentTime
                     })
                 });
